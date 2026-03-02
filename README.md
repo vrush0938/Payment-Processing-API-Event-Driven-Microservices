@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Payment API — Go Microservices
 
 A production-inspired payment processing system built in Go, demonstrating microservices
@@ -65,3 +66,7 @@ cd payment-service && go test ./...
 - **Idempotency-ready**: UUID-based payment IDs prevent duplicate processing
 - **Separation of concerns**: gateway handles routing/auth, service owns business logic
 - **Production patterns**: structured logging, health checks, graceful error handling
+=======
+# Payment-api
+Built a distributed payment processing API in Go with PostgreSQL, Kafka event streaming, and Docker orchestration across 3 microservices. - Implemented API Gateway pattern, async event-driven notifications, and UUID-based idempotent payment handling.
+>>>>>>> e214ee74065aa5b89e9f760092e07552739c2899
