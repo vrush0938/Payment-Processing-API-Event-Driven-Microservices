@@ -1,4 +1,4 @@
-<<<<<<< HEAD
+
 # Payment API — Go Microservices
 
 A production-inspired payment processing system built in Go, demonstrating microservices
