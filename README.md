@@ -1,5 +1,5 @@
 
-# Payment API — Go Microservices
+# Payment Processing API – Event-Driven Microservices
 
 A production-inspired payment processing system built in Go, demonstrating microservices
 architecture, event-driven design, and financial API patterns.
