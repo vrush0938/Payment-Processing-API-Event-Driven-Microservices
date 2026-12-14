@@ -1,0 +1,52 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - run: go vet ./...
+      - run: go test ./...
+
+  kubernetes:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1.10.0
+        with:
+          cluster_name: payments
+      - name: Build images and load them into kind
+        run: |
+          for svc in api-gateway payment-service notification-service; do
+            docker build -f $svc/Dockerfile -t $svc:dev .
+            kind load docker-image $svc:dev --name payments
+          done
+      - name: Deploy
+        run: |
+          kubectl apply -k k8s
+          kubectl -n payments rollout status statefulset/postgres --timeout=180s
+          kubectl -n payments rollout status statefulset/kafka --timeout=180s
+          kubectl -n payments wait --for=condition=complete job/create-payment-topic --timeout=180s
+          kubectl -n payments rollout status deployment/payment-service --timeout=180s
+          kubectl -n payments rollout status deployment/notification-service --timeout=180s
+          kubectl -n payments rollout status deployment/api-gateway --timeout=180s
+      - name: Smoke test through the gateway
+        run: |
+          kubectl -n payments port-forward svc/api-gateway 8080:8080 &
+          for i in $(seq 1 20); do curl -sf localhost:8080/health && break; sleep 2; done
+          curl -sf -X POST localhost:8080/api/v1/payments \
+            -H 'Content-Type: application/json' \
+            -d '{"user_id":"ci-user","amount":12.50,"currency":"EUR"}'
+          for i in $(seq 1 30); do
+            kubectl -n payments logs deployment/notification-service | grep -q ci-user && echo "event delivered" && exit 0
+            sleep 2
+          done
+          echo "notification never arrived"; kubectl -n payments logs deployment/notification-service; exit 1
