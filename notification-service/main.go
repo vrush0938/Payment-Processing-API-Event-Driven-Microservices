@@ -4,10 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"net/http"
 	"os"
 
 	"github.com/segmentio/kafka-go"
-	shared "github.com/vrashabh/payment-api/shared"
+	shared "github.com/vrush0938/Payment-api/shared"
 )
 
 func main() {
@@ -19,6 +20,15 @@ func main() {
 		GroupID: "notification-service",
 	})
 	defer reader.Close()
+
+	// Small HTTP server so Kubernetes can probe this worker
+	go func() {
+		http.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+			w.Write([]byte(`{"status":"ok"}`))
+		})
+		log.Fatal(http.ListenAndServe(":8082", nil))
+	}()
 
 	log.Println("Notification service listening for payment events...")
 

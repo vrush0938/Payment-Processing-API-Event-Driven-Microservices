@@ -4,13 +4,13 @@ services:
   postgres:
     image: postgres:15
     environment:
-      POSTGRES_USER: stripe_user
-      POSTGRES_PASSWORD: stripe_pass
+      POSTGRES_USER: payments_user
+      POSTGRES_PASSWORD: payments_pass
       POSTGRES_DB: payments_db
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U stripe_user"]
+      test: ["CMD-SHELL", "pg_isready -U payments_user"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -33,7 +33,9 @@ services:
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
 
   api-gateway:
-    build: ./api-gateway
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
     ports:
       - "8080:8080"
     environment:
@@ -42,18 +44,22 @@ services:
       - payment-service
 
   payment-service:
-    build: ./payment-service
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
     ports:
       - "8081:8081"
     environment:
-      DB_URL: postgres://stripe_user:stripe_pass@postgres:5432/payments_db?sslmode=disable
+      DB_URL: postgres://payments_user:payments_pass@postgres:5432/payments_db?sslmode=disable
       KAFKA_BROKER: kafka:9092
     depends_on:
       - postgres
       - kafka
 
   notification-service:
-    build: ./notification-service
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
     environment:
       KAFKA_BROKER: kafka:9092
     depends_on:

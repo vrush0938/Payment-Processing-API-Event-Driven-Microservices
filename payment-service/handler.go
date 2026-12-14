@@ -9,15 +9,28 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/segmentio/kafka-go"
-	shared "github.com/vrashabh/payment-api/shared"
+	shared "github.com/vrush0938/Payment-api/shared"
 )
 
-type Handler struct {
-	repo   *Repository
-	writer *kafka.Writer
+// PaymentStore is the storage the handler needs. *Repository implements it,
+// and tests use an in-memory fake.
+type PaymentStore interface {
+	CreatePayment(ctx context.Context, req CreatePaymentRequest) (*Payment, error)
+	GetPayment(ctx context.Context, id string) (*Payment, error)
+	ListPayments(ctx context.Context, userID string) ([]Payment, error)
 }
 
-func NewHandler(repo *Repository, writer *kafka.Writer) *Handler {
+// EventPublisher sends events to Kafka. *kafka.Writer implements it.
+type EventPublisher interface {
+	WriteMessages(ctx context.Context, msgs ...kafka.Message) error
+}
+
+type Handler struct {
+	repo   PaymentStore
+	writer EventPublisher
+}
+
+func NewHandler(repo PaymentStore, writer EventPublisher) *Handler {
 	return &Handler{repo: repo, writer: writer}
 }
 

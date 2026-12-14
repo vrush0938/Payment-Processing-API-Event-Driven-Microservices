@@ -7,6 +7,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/segmentio/kafka-go"
+	shared "github.com/vrush0938/Payment-api/shared"
 )
 
 func main() {
@@ -19,15 +20,20 @@ func main() {
 	}
 
 	writer := &kafka.Writer{
-		Addr:     kafka.TCP(kafkaBroker),
-		Topic:    "payment.events",
-		Balancer: &kafka.LeastBytes{},
+		Addr:                   kafka.TCP(kafkaBroker),
+		Topic:                  shared.TopicPaymentEvents,
+		Balancer:               &kafka.LeastBytes{},
+		AllowAutoTopicCreation: true,
 	}
 	defer writer.Close()
 
 	h := NewHandler(repo, writer)
 
 	r := mux.NewRouter()
+	r.HandleFunc("/health", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"ok"}`))
+	}).Methods("GET")
 	r.HandleFunc("/payments", h.CreatePayment).Methods("POST")
 	r.HandleFunc("/payments/{id}", h.GetPayment).Methods("GET")
 	r.HandleFunc("/payments", h.ListPayments).Methods("GET")
@@ -35,22 +41,3 @@ func main() {
 	log.Println("Payment service running on :8081")
 	log.Fatal(http.ListenAndServe(":8081", r))
 }
-```
-
----
-
-## 📄 `payment-service/go.mod`
-```
-module github.com/vrashabh/payment-api/payment-service
-
-go 1.21
-
-require (
-    github.com/google/uuid v1.4.0
-    github.com/gorilla/mux v1.8.1
-    github.com/lib/pq v1.10.9
-    github.com/segmentio/kafka-go v0.4.47
-    github.com/vrashabh/payment-api/shared v0.0.0
-)
-
-replace github.com/vrashabh/payment-api/shared => ../shared
